@@ -1,11 +1,34 @@
-# diskbench
+# MacDiskbench
+
+**[Download MacDiskbench.dmg](https://github.com/LinnIbrahim/diskbench/releases/latest/download/MacDiskbench.dmg)**
+(macOS 13+, Apple silicon and Intel, under 1 MB)
 
 A small storage benchmark for macOS. It measures internal disks, external USB or
 Thunderbolt drives and SD cards. Swift, no third-party dependencies.
 
-## Build
+## Install
 
-Needs macOS 12+ and the Xcode Command Line Tools (`xcode-select --install`).
+1. Open the downloaded `.dmg` and drag **MacDiskbench** onto **Applications**.
+2. Open it. macOS will refuse the first time, because the app is not notarized
+   by Apple (that needs a paid developer account).
+3. Go to **System Settings > Privacy & Security**, scroll down and press
+   **Open Anyway**. You only do this once.
+
+## Local only
+
+- The app runs in the macOS App Sandbox **without any network permission**, so
+  macOS itself blocks it from connecting to anything. Check with
+  `codesign -d --entitlements - /Applications/MacDiskbench.app`.
+- No accounts, analytics, update checks, background processes or third-party code.
+- It asks for no administrator password. Outside its own sandbox folder it may
+  read and write under `/Volumes/`, to test external drives.
+- Only local drives are listed; network shares are left out.
+
+The command-line tool has no networking code either, but it is not sandboxed.
+
+## Build from source
+
+Needs macOS 13+ and the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
 git clone https://github.com/LinnIbrahim/diskbench.git
@@ -16,8 +39,8 @@ swift build -c release
 ## App
 
 ```sh
-./build-app.sh
-open DiskBench.app
+./build-app.sh            # makes MacDiskbench.app and MacDiskbench.dmg
+open MacDiskbench.app
 ```
 
 Pick a drive, a file size and the number of runs, then press **Run**. Every

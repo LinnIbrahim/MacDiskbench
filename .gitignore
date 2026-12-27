@@ -1,4 +1,5 @@
 .build/
 *.json
 .DS_Store
-DiskBench.app/
+*.app/
+*.dmg

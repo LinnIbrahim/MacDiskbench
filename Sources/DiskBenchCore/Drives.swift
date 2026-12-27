@@ -25,6 +25,8 @@ public func drive(at url: URL) -> Drive? {
 
     var fs = statfs()
     guard statfs(url.path, &fs) == 0 else { return nil }
+    // Local drives only: testing a network share would send data over the network.
+    guard fs.f_flags & UInt32(MNT_LOCAL) != 0 else { return nil }
     let fileSystem = withUnsafeBytes(of: fs.f_fstypename) {
         String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
     }

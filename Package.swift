@@ -3,10 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "diskbench",
-    platforms: [.macOS(.v12)],
+    platforms: [.macOS(.v13)],
     targets: [
         .target(name: "DiskBenchCore"),
         .executableTarget(name: "diskbench", dependencies: ["DiskBenchCore"]),
-        .executableTarget(name: "DiskBenchApp", dependencies: ["DiskBenchCore"]),
+        .executableTarget(name: "MacDiskbench", dependencies: ["DiskBenchCore"]),
     ]
 )

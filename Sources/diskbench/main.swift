@@ -128,7 +128,7 @@ func main() throws {
         let path = arguments.removeFirst()
         let options = try parse(arguments)
         let url = URL(fileURLWithPath: path)
-        guard let target = drive(at: url) else { throw Failure("no such path: \(path)") }
+        guard let target = drive(at: url) else { throw Failure("no such path, or not a local drive: \(path)") }
         try save([benchmark(target, options)], to: options.json)
     case "all":
         let options = try parse(arguments)

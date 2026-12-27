@@ -13,10 +13,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct DiskBenchApp: App {
+struct MacDiskbenchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup("DiskBench") { ContentView() }
+        WindowGroup("MacDiskbench") { ContentView() }
     }
 }
