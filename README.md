@@ -1,6 +1,6 @@
 # MacDiskbench
 
-**[Download MacDiskbench.dmg](https://github.com/LinnIbrahim/diskbench/releases/latest/download/MacDiskbench.dmg)**
+**[Download MacDiskbench.dmg](https://github.com/LinnIbrahim/MacDiskbench/releases/latest/download/MacDiskbench.dmg)**
 (macOS 13+, Apple silicon and Intel, under 1 MB)
 
 A small storage benchmark for macOS. It measures internal disks, external USB or
@@ -31,8 +31,8 @@ The command-line tool has no networking code either, but it is not sandboxed.
 Needs macOS 13+ and the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/LinnIbrahim/diskbench.git
-cd diskbench
+git clone https://github.com/LinnIbrahim/MacDiskbench.git
+cd MacDiskbench
 swift build -c release
 ```
 
