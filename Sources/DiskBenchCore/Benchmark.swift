@@ -1,8 +1,8 @@
 import Foundation
 
-struct Failure: Error, CustomStringConvertible {
-    let description: String
-    init(_ description: String) { self.description = description }
+public struct Failure: Error, CustomStringConvertible {
+    public let description: String
+    public init(_ description: String) { self.description = description }
 }
 
 func errnoFailure(_ what: String) -> Failure {
@@ -12,15 +12,15 @@ func errnoFailure(_ what: String) -> Failure {
 enum Pattern { case sequential, random }
 enum Operation { case read, write }
 
-struct TestSpec {
-    let name: String
+public struct TestSpec {
+    public let name: String
     let pattern: Pattern
     let operation: Operation
     let blockSize: Int
     let queueDepth: Int
 }
 
-let allTests: [TestSpec] = [
+public let allTests: [TestSpec] = [
     // Sequential write goes first: it also fills the test file with real data.
     TestSpec(name: "SEQ 1M  QD1  write", pattern: .sequential, operation: .write, blockSize: 1 << 20, queueDepth: 1),
     TestSpec(name: "SEQ 1M  QD1  read", pattern: .sequential, operation: .read, blockSize: 1 << 20, queueDepth: 1),
@@ -32,11 +32,21 @@ let allTests: [TestSpec] = [
     TestSpec(name: "RND 4K  QD32 write", pattern: .random, operation: .write, blockSize: 4096, queueDepth: 32),
 ]
 
-struct Sample: Codable {
-    let megabytesPerSecond: Double
-    let iops: Double
-    let averageLatencyMicros: Double
-    let p99LatencyMicros: Double
+public struct Sample: Codable {
+    public let megabytesPerSecond: Double
+    public let iops: Double
+    public let averageLatencyMicros: Double
+    public let p99LatencyMicros: Double
+}
+
+/// Lets another thread stop a running benchmark.
+public final class Cancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    public init() {}
+    public var isCancelled: Bool { lock.withLock { cancelled } }
+    public func cancel() { lock.withLock { cancelled = true } }
 }
 
 /// Flushes to the physical medium. Falls back to fsync where F_FULLFSYNC is unsupported.
@@ -55,7 +65,8 @@ func makeBuffer(_ size: Int) -> UnsafeMutableRawPointer {
 
 /// Runs one test. Each unit of queue depth is a thread doing synchronous I/O.
 /// Sequential tests make one pass over the file; random tests run for `seconds`.
-func run(_ spec: TestSpec, fd: Int32, fileSize: Int, seconds: Double) throws -> Sample {
+public func run(_ spec: TestSpec, fd: Int32, fileSize: Int, seconds: Double,
+                cancellation: Cancellation? = nil) throws -> Sample {
     let blocks = fileSize / spec.blockSize
     let lock = NSLock()
     var nextBlock = 0
@@ -74,7 +85,7 @@ func run(_ spec: TestSpec, fd: Int32, fileSize: Int, seconds: Double) throws -> 
             var error: Failure?
             var random = SystemRandomNumberGenerator()
 
-            while true {
+            while cancellation?.isCancelled != true {
                 let block: Int
                 if spec.pattern == .sequential {
                     lock.lock()
@@ -110,6 +121,7 @@ func run(_ spec: TestSpec, fd: Int32, fileSize: Int, seconds: Double) throws -> 
     }
 
     group.wait()
+    if cancellation?.isCancelled == true { throw CancellationError() }
     if let failure { throw failure }
     // Writes are not finished until they are on the medium, so the flush is timed.
     if spec.operation == .write { try flush(fd) }
@@ -127,17 +139,24 @@ func run(_ spec: TestSpec, fd: Int32, fileSize: Int, seconds: Double) throws -> 
 }
 
 /// The sample with the median throughput.
-func median(_ samples: [Sample]) -> Sample {
+public func median(_ samples: [Sample]) -> Sample {
     samples.sorted { $0.megabytesPerSecond < $1.megabytesPerSecond }[samples.count / 2]
 }
 
 // Path of the live test file, kept as a C string so the signal handler can remove it.
 private var cleanupPath: UnsafeMutablePointer<CChar>?
 
+/// For apps that are about to quit while a test is still running.
+public func removeActiveTestFile() {
+    if let path = cleanupPath { unlink(path) }
+}
+
 /// Creates a temporary file in `directory`, hands it to `body`, and always removes it.
-func withTestFile<T>(in directory: String, _ body: (Int32) throws -> T) throws -> T {
+public func withTestFile<T>(in directory: String, _ body: (Int32) throws -> T) throws -> T {
     let path = (directory as NSString).appendingPathComponent(".diskbench-\(UUID().uuidString).tmp")
-    let fd = open(path, O_RDWR | O_CREAT | O_EXCL, 0o600)
+    // O_DSYNC: a write returns only once the drive has it. F_NOCACHE alone is not
+    // enough, the exFAT driver still holds small writes in memory.
+    let fd = open(path, O_RDWR | O_CREAT | O_EXCL | O_DSYNC, 0o600)
     guard fd >= 0 else { throw errnoFailure("cannot create test file in \(directory)") }
     cleanupPath = strdup(path)
     for sig in [SIGINT, SIGTERM, SIGHUP] {

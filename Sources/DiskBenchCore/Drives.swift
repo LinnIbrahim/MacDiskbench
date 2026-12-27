@@ -1,20 +1,20 @@
 import DiskArbitration
 import Foundation
 
-struct Drive: Codable {
-    let name: String
-    let path: String
-    let fileSystem: String
-    let connection: String
-    let model: String
-    let isExternal: Bool
-    let isWritable: Bool
-    let freeBytes: Int64
-    let totalBytes: Int64
+public struct Drive: Codable, Hashable {
+    public let name: String
+    public let path: String
+    public let fileSystem: String
+    public let connection: String
+    public let model: String
+    public let isExternal: Bool
+    public let isWritable: Bool
+    public let freeBytes: Int64
+    public let totalBytes: Int64
 }
 
 /// Describes the volume that holds `url`.
-func drive(at url: URL) -> Drive? {
+public func drive(at url: URL) -> Drive? {
     let keys: Set<URLResourceKey> = [
         .volumeURLKey, .volumeNameKey, .volumeIsInternalKey, .volumeIsRemovableKey,
         .volumeIsReadOnlyKey, .volumeAvailableCapacityKey, .volumeTotalCapacityKey,
@@ -60,7 +60,7 @@ func drive(at url: URL) -> Drive? {
     )
 }
 
-func mountedDrives() -> [Drive] {
+public func mountedDrives() -> [Drive] {
     let volumes = FileManager.default.mountedVolumeURLs(
         includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
     return volumes.compactMap { drive(at: $0) }

@@ -13,7 +13,19 @@ cd diskbench
 swift build -c release
 ```
 
-## Use
+## App
+
+```sh
+./build-app.sh
+open DiskBench.app
+```
+
+Pick a drive, a file size and the number of runs, then press **Run**. Every
+result is headed with the name of the drive it was measured on, along with its
+connection, size and folder. **Copy** puts a result on the clipboard, drive name
+included. Results are not saved when the app closes.
+
+## Command line
 
 ```sh
 .build/release/diskbench list                        # show mounted drives
@@ -44,6 +56,10 @@ percentile latency. Queue depth is the number of threads doing I/O at once.
 - Works on a temporary file, so no formatting and no `sudo`. Existing files are
   not touched, and the temporary file is removed afterwards, also on Ctrl-C.
 - The macOS page cache is bypassed (`F_NOCACHE`).
+- Writes are synchronous (`O_DSYNC`): each returns only once the drive has it.
+  Without this, the macOS exFAT driver holds small writes in memory and reports
+  speeds the drive cannot reach. Random writes can therefore be lower than in
+  tools that allow write buffering.
 - Write timings include the final flush to the drive (`F_FULLFSYNC`, or `fsync`
   where that is unsupported).
 - Data is random, so compression in the drive controller does not help. Each
@@ -51,18 +67,19 @@ percentile latency. Queue depth is the number of threads doing I/O at once.
 
 ## Sample results
 
-MB/s on one Mac. USB SSD and internal: 512 MiB, 3 runs. SD card: 128 MiB, 1 run.
+MB/s on one Mac. Internal: 1 GiB, 3 runs. USB SSD: 1 GiB, 1 run. SD card:
+256 MiB, 1 run.
 
 | Test | Internal SSD (APFS) | USB SSD (exFAT) | SD card (exFAT) |
 | --- | ---: | ---: | ---: |
-| SEQ 1M QD1 write | 5066 | 405 | 53 |
-| SEQ 1M QD1 read | 3862 | 383 | 92 |
-| SEQ 1M QD8 write | 6100 | 448 | 72 |
-| SEQ 1M QD8 read | 7058 | 414 | 93 |
+| SEQ 1M QD1 write | 6280 | 350 | 59 |
+| SEQ 1M QD1 read | 3832 | 211 | 92 |
+| SEQ 1M QD8 write | 6211 | 449 | 73 |
+| SEQ 1M QD8 read | 7098 | 413 | 93 |
 | RND 4K QD1 read | 74 | 25 | 13 |
-| RND 4K QD1 write | 45 | 16 | 6.6 |
-| RND 4K QD32 read | 952 | 164 | 10 |
-| RND 4K QD32 write | 126 | 63 | 3.9 |
+| RND 4K QD1 write | 36 | 7.6 | 2.1 |
+| RND 4K QD32 read | 855 | 164 | 9.9 |
+| RND 4K QD32 write | 121 | 61 | 1.8 |
 
 ## Limits
 

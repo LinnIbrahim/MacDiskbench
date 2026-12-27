@@ -5,6 +5,8 @@ let package = Package(
     name: "diskbench",
     platforms: [.macOS(.v12)],
     targets: [
-        .executableTarget(name: "diskbench", path: "Sources/diskbench")
+        .target(name: "DiskBenchCore"),
+        .executableTarget(name: "diskbench", dependencies: ["DiskBenchCore"]),
+        .executableTarget(name: "DiskBenchApp", dependencies: ["DiskBenchCore"]),
     ]
 )

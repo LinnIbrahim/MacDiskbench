@@ -1,3 +1,4 @@
+import DiskBenchCore
 import Foundation
 
 let usage = """
